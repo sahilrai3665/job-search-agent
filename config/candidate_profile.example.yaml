@@ -1,0 +1,21 @@
+personal:
+  first_name: "YourFirstName"
+  last_name: "YourLastName"
+  full_name: "YourFirstName YourLastName"
+  email: "your.email@example.com"
+  phone: "+91-XXXXXXXXXX"
+  location: "Indore, India"
+  linkedin_url: "https://linkedin.com/in/your-profile"
+  github_url: "https://github.com/sahilrai3665"
+  portfolio_url: ""
+
+work_auth:
+  authorized_in_india: "Yes"
+  require_sponsorship_abroad: "Yes"
+  willing_to_relocate: "Yes"
+  notice_period: "30 days"
+  current_ctc: ""
+  expected_ctc: ""
+
+files:
+  resume_path: "data/resumes/your_resume.pdf"
