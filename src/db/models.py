@@ -105,9 +105,9 @@ class Application(Base):
     __tablename__ = "applications"
 
     id = Column(Integer, primary_key=True, index=True)
-    job_id = Column(Integer, ForeignKey("jobs.id"), nullable=False)
+    job_id = Column(Integer, ForeignKey("jobs.id"), nullable=False, index=True)
     resume_used = Column(String(120), nullable=True)
-    status = Column(String(50), default="Awaiting Review")  # Awaiting Review, Applied, Interview, Rejected
+    status = Column(String(50), default="Awaiting Review")  # applied, ready_to_submit, needs_manual, failed
     notes = Column(Text, default="")
     cover_letter = Column(Text, default="")
     applied_at = Column(DateTime, nullable=True)
@@ -177,21 +177,3 @@ def upsert_job(session, job_data: Dict, evaluation: Optional[Dict] = None) -> tu
 if __name__ == "__main__":
     init_db()
     print(f"Database initialized at: {DATABASE_URL}")
-
-    # Quick smoke test for insert + duplicate detection
-    session = SessionLocal()
-    sample_job = {
-        "source": "smoke_test",
-        "title": "Senior Performance Engineer",
-        "company": "Acme Global Tech",
-        "location": "London, UK",
-        "country": "United Kingdom",
-        "work_mode": "hybrid",
-        "url": "https://example.com/jobs/123",
-        "description": "JMeter, k6, Dynatrace, visa sponsorship available.",
-    }
-    j1, is_new_1 = upsert_job(session, sample_job)
-    j2, is_new_2 = upsert_job(session, sample_job)
-    print(f"First insert  -> id={j1.id}, is_new={is_new_1}")
-    print(f"Second insert -> id={j2.id}, is_new={is_new_2} (duplicate caught!)")
-    session.close()

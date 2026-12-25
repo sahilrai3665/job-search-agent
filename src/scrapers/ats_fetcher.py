@@ -19,6 +19,16 @@ GREENHOUSE_BOARDS = [
     "postman",
     "browserstack",
     "razorpay",
+    "hashicorp",
+    "elastic",
+    "confluent",
+    "newrelic",
+    "pagerduty",
+    "crowdstrike",
+    "harness",
+    "mongodb",
+    "redis",
+    "grafana",
 ]
 
 LEVER_BOARDS = [
@@ -27,6 +37,7 @@ LEVER_BOARDS = [
     "palantir",
     "cred",
     "meesho",
+    "plivo",
 ]
 
 KEYWORDS = re.compile(

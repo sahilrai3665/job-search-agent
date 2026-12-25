@@ -1,9 +1,9 @@
 personal:
-  first_name: "YourFirstName"
-  last_name: "YourLastName"
-  full_name: "YourFirstName YourLastName"
-  email: "your.email@example.com"
-  phone: "+91-XXXXXXXXXX"
+  first_name: "Sahil"
+  last_name: "Rai"
+  full_name: "Sahil Rai"
+  email: "sahilrai3665@gmail.com"
+  phone: "+91-8602726925"
   location: "Indore, India"
   linkedin_url: "https://linkedin.com/in/your-profile"
   github_url: "https://github.com/sahilrai3665"
@@ -18,4 +18,6 @@ work_auth:
   expected_ctc: ""
 
 files:
-  resume_path: "data/resumes/your_resume.pdf"
+  resume_path: "data/resumes/resume.pdf"
+  sre_resume_path: "data/resumes/sre_observability.pdf"
+  load_testing_resume_path: "data/resumes/load_testing.pdf"

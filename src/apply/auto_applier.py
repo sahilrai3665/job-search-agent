@@ -164,9 +164,15 @@ def apply_to_lever(page: Page, profile: Dict, dry_run: bool = True) -> Tuple[str
     return "applied", "Submitted via Lever"
 
 
-def auto_apply_job(url: str, profile: Optional[Dict] = None, dry_run: bool = True) -> Dict:
+def auto_apply_job(
+    url: str,
+    profile: Optional[Dict] = None,
+    dry_run: bool = True,
+    browser=None,
+) -> Dict:
     """
     Attempt to auto-apply to a single job URL.
+    Reuses `browser` if provided; otherwise launches a temporary Chromium instance.
     Returns: {"ats": str, "status": str, "reason": str, "url": str}
     """
     ats = detect_ats(url)
@@ -181,21 +187,28 @@ def auto_apply_job(url: str, profile: Optional[Dict] = None, dry_run: bool = Tru
     if profile is None:
         profile = load_candidate_profile()
 
-    with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
-        page = browser.new_page()
+    def _run_with_browser(active_browser) -> Tuple[str, str]:
+        page = active_browser.new_page()
         try:
             page.goto(url, wait_until="domcontentloaded", timeout=30000)
             page.wait_for_timeout(1500)
-
             if ats == "greenhouse":
-                status, reason = apply_to_greenhouse(page, profile, dry_run=dry_run)
-            else:
-                status, reason = apply_to_lever(page, profile, dry_run=dry_run)
+                return apply_to_greenhouse(page, profile, dry_run=dry_run)
+            return apply_to_lever(page, profile, dry_run=dry_run)
         except Exception as exc:
-            status, reason = "failed", f"Browser error: {exc}"
+            return "failed", f"Browser error: {exc}"
         finally:
-            browser.close()
+            page.close()
+
+    if browser is not None:
+        status, reason = _run_with_browser(browser)
+    else:
+        with sync_playwright() as p:
+            temp_browser = p.chromium.launch(headless=True)
+            try:
+                status, reason = _run_with_browser(temp_browser)
+            finally:
+                temp_browser.close()
 
     return {"ats": ats, "status": status, "reason": reason, "url": url}
 

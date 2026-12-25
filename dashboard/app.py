@@ -1,4 +1,5 @@
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -61,12 +62,15 @@ def save_application(job_id: int, resume_used: str, status: str, notes: str) -> 
             existing.status = status
             existing.resume_used = resume_used
             existing.notes = notes
+            if status in {"applied", "Applied"} and not existing.applied_at:
+                existing.applied_at = datetime.now(timezone.utc)
         else:
             app = Application(
                 job_id=job_id,
                 resume_used=resume_used,
                 status=status,
                 notes=notes,
+                applied_at=datetime.now(timezone.utc) if status in {"applied", "Applied"} else None,
             )
             session.add(app)
         session.commit()
@@ -74,20 +78,35 @@ def save_application(job_id: int, resume_used: str, status: str, notes: str) -> 
         session.close()
 
 
+def update_application_status(job_id: int, new_status: str) -> None:
+    session = SessionLocal()
+    try:
+        app = session.query(Application).filter_by(job_id=job_id).first()
+        if app:
+            app.status = new_status
+            if new_status == "Applied":
+                app.applied_at = datetime.now(timezone.utc)
+            session.commit()
+    finally:
+        session.close()
+
+
 def load_applications_df() -> pd.DataFrame:
     session = SessionLocal()
     try:
-        apps = session.query(Application).all()
+        apps = session.query(Application).order_by(Application.created_at.desc()).all()
         rows = []
         for a in apps:
             job = a.job
             rows.append({
+                "job_id": a.job_id,
                 "Company": job.company if job else "-",
                 "Position": job.title if job else "-",
                 "Location": job.location if job else "-",
                 "Resume Used": a.resume_used or "-",
                 "Status": a.status,
                 "Notes": a.notes or "",
+                "Applied At": a.applied_at.strftime("%Y-%m-%d %H:%M UTC") if a.applied_at else "-",
                 "Link": job.url if job else "",
             })
         return pd.DataFrame(rows)
@@ -99,7 +118,7 @@ def load_applications_df() -> pd.DataFrame:
 st.sidebar.title("⚡ Job Search Agent")
 page = st.sidebar.radio(
     "Navigate",
-    ["Dashboard", "Jobs & Details", "Application Tracker", "Settings & Run"],
+    ["Dashboard", "Needs Manual Action", "Jobs & Details", "Application Tracker", "Settings & Run"],
 )
 
 if st.sidebar.button("🔄 Run Pipeline Now"):
@@ -116,11 +135,14 @@ apps_df = load_applications_df()
 # --- A. Dashboard ---
 if page == "Dashboard":
     st.title("Global Performance Engineering Job Agent")
+    needs_manual_count = (
+        int(apps_df["Status"].isin(["needs_manual", "failed"]).sum()) if not apps_df.empty else 0
+    )
     col1, col2, col3, col4 = st.columns(4)
     col1.metric("Total Jobs", len(df))
     col2.metric("Stage A Eligible", int(df["Eligible"].sum()) if not df.empty else 0)
-    col3.metric("Strong Matches (≥70)", int((df["Score"] >= 70).sum()) if not df.empty else 0)
-    col4.metric("Applications Tracked", len(apps_df))
+    col3.metric("Applications Tracked", len(apps_df))
+    col4.metric("Needs Manual Action", needs_manual_count)
 
     if not df.empty:
         st.subheader("Matches by Category")
@@ -132,7 +154,44 @@ if page == "Dashboard":
     else:
         st.info("No jobs in database yet. Click **Run Pipeline Now** in the sidebar.")
 
-# --- B & C. Jobs & Details ---
+# --- B. Needs Manual Action ---
+elif page == "Needs Manual Action":
+    st.title("Needs Manual Action")
+    if apps_df.empty:
+        st.info("No auto-apply attempts logged yet. Once the daily GitHub Action runs, any blocked jobs will appear here.")
+    else:
+        manual_df = apps_df[apps_df["Status"].isin(["needs_manual", "failed", "ready_to_submit"])].copy()
+        applied_count = int(apps_df["Status"].isin(["applied", "Applied"]).sum())
+        needs_count = int((apps_df["Status"] == "needs_manual").sum())
+        failed_count = int((apps_df["Status"] == "failed").sum())
+
+        m1, m2, m3 = st.columns(3)
+        m1.metric("Auto-Applied / Applied", applied_count)
+        m2.metric("Needs Manual (CAPTCHA / Fields)", needs_count)
+        m3.metric("Failed (Browser Errors)", failed_count)
+
+        if manual_df.empty:
+            st.success("All caught up! No jobs are currently waiting for manual action.")
+        else:
+            st.subheader(f"{len(manual_df)} Job(s) Waiting for Review")
+            for _, row in manual_df.iterrows():
+                with st.container(border=True):
+                    left, right = st.columns([4, 1])
+                    with left:
+                        st.markdown(f"**{row['Company']} — {row['Position']}** (`{row['Status']}`)")
+                        st.caption(f"Location: {row['Location']} | Resume: `{row['Resume Used']}`")
+                        st.warning(f"**Reason:** {row['Notes'] or 'No details recorded'}")
+                        if row["Link"]:
+                            st.markdown(f"[🔗 Open Application Page]({row['Link']})")
+                    with right:
+                        if st.button("✅ Mark Applied", key=f"applied_{row['job_id']}", use_container_width=True):
+                            update_application_status(int(row["job_id"]), "Applied")
+                            st.rerun()
+                        if st.button("❌ Skip / Reject", key=f"reject_{row['job_id']}", use_container_width=True):
+                            update_application_status(int(row["job_id"]), "Rejected")
+                            st.rerun()
+
+# --- C. Jobs & Details ---
 elif page == "Jobs & Details":
     st.title("Discovered Jobs")
     if df.empty:
@@ -189,16 +248,26 @@ elif page == "Jobs & Details":
 elif page == "Application Tracker":
     st.title("Application Tracker")
     if apps_df.empty:
-        st.info("No applications tracked yet. Save a job from **Jobs & Details**.")
+        st.info("No applications tracked yet. Save a job from **Jobs & Details** or wait for the daily auto-apply run.")
     else:
-        st.dataframe(apps_df, use_container_width=True, hide_index=True)
+        status_options = sorted(apps_df["Status"].unique().tolist())
+        selected_statuses = st.multiselect("Filter by Status", status_options, default=status_options)
+        view_df = apps_df[apps_df["Status"].isin(selected_statuses)].drop(columns=["job_id"])
+        st.dataframe(
+            view_df,
+            use_container_width=True,
+            hide_index=True,
+            column_config={
+                "Link": st.column_config.LinkColumn("Apply Link", display_text="Open"),
+            },
+        )
 
 # --- E. Settings & Run ---
 elif page == "Settings & Run":
     st.title("Settings & Automation Status")
     st.markdown("""
-    * **Resumes Folder:** `data/resumes/` — Drop your 3 real PDF/DOCX resumes here anytime and click **Run Pipeline Now**.
-    * **Search Dictionary:** `config/search_config.yaml` — Edit job titles, countries, and Stage A keywords without touching Python code.
-    * **Database:** Currently using local SQLite (`data/job_agent.db`). Ready to switch to free-tier PostgreSQL (Neon/Supabase) when deploying to the cloud.
-    * **Scheduled Run:** Ready to wire into **GitHub Actions** for daily **8:00 AM IST** execution.
+- **Resumes Folder:** `data/resumes/` — Restored in GitHub Actions from `RESUME_BASE64`, `RESUME_SRE_BASE64`, and `RESUME_LOAD_BASE64`.
+- **Search Dictionary:** `config/search_config.yaml` — Edit job titles, countries, and Stage A keywords without touching Python code.
+- **Database:** Connected via `DATABASE_URL` (Neon PostgreSQL in cloud; falls back to SQLite locally).
+- **Scheduled Run:** **GitHub Actions** runs daily at **8:00 AM IST** (`30 2 * * *` UTC) and emails a summary after each run.
     """)

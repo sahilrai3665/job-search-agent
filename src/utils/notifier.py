@@ -7,6 +7,22 @@ from typing import Dict, List
 logger = logging.getLogger(__name__)
 
 
+def _format_entry(r: Dict) -> List[str]:
+    company = r.get("company", "Unknown")
+    title = r.get("title", "Unknown Role")
+    ats = r.get("ats", "unknown").upper()
+    match_pct = r.get("match_pct")
+    tools = ", ".join(r.get("matched_tools", [])) or "N/A"
+    match_str = f" | Match: {match_pct:.0f}%" if match_pct is not None else ""
+
+    return [
+        f"  - [{ats}] {company} — {title}{match_str}",
+        f"    Matched Tools: {tools}",
+        f"    Reason: {r.get('reason', '')}",
+        f"    URL: {r.get('url', '')}",
+    ]
+
+
 def send_application_summary(results: List[Dict]) -> bool:
     """
     Send a summary email of auto-apply results via Gmail SMTP.
@@ -36,21 +52,23 @@ def send_application_summary(results: List[Dict]) -> bool:
     if applied:
         lines.append("AUTO-APPLIED:")
         for r in applied:
-            lines.append(f"  - [{r.get('ats', '').upper()}] {r.get('url')} ({r.get('reason')})")
+            lines.extend(_format_entry(r))
         lines.append("")
 
     if ready:
         lines.append("READY TO SUBMIT (DRY RUN):")
         for r in ready:
-            lines.append(f"  - [{r.get('ats', '').upper()}] {r.get('url')} ({r.get('reason')})")
+            lines.extend(_format_entry(r))
         lines.append("")
 
     if manual:
         lines.append("NEEDS MANUAL ACTION / ERRORS:")
         for r in manual:
-            lines.append(f"  - [{r.get('ats', '').upper()}] {r.get('url')}")
-            lines.append(f"    Reason: {r.get('reason')}")
+            lines.extend(_format_entry(r))
         lines.append("")
+
+    if not results:
+        lines.append("No new matching jobs required processing today.")
 
     body = "\n".join(lines)
     msg = MIMEText(body, "plain", "utf-8")
