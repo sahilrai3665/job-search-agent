@@ -1,0 +1,26 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+*.class
+.venv/
+venv/
+env/
+
+# Secrets & Environment
+.env
+*.pem
+*.key
+
+# Local Data & Personal Resumes (NEVER commit real resumes or local DB)
+data/resumes/*.pdf
+data/resumes/*.docx
+data/job_agent.db
+data/*.db
+data/*.sqlite3
+
+# Logs & OS
+logs/
+*.log
+.DS_Store
+Thumbs.db
+.vscode/

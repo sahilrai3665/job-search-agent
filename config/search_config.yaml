@@ -1,0 +1,106 @@
+﻿search_settings:
+  mode: worldwide               # Options: worldwide, selected, excluded
+  include_countries: []         # Used only if mode == selected
+  exclude_countries: []         # Used only if mode == excluded
+  work_modes:
+    - remote
+    - hybrid
+    - onsite
+  min_match_score: 0            # 0 = keep all matched jobs and categorize them
+
+target_countries:
+  - India
+  - UAE
+  - Saudi Arabia
+  - Qatar
+  - Oman
+  - Bahrain
+  - Kuwait
+  - Kenya
+  - South Africa
+  - Germany
+  - Netherlands
+  - Switzerland
+  - Luxembourg
+  - Sweden
+  - Norway
+  - Denmark
+  - Finland
+  - Poland
+  - Czech Republic
+  - Latvia
+  - Lithuania
+  - Estonia
+  - United Kingdom
+  - Ireland
+  - USA
+  - Canada
+  - Australia
+  - New Zealand
+  - Singapore
+  - Malaysia
+  - Thailand
+  - Japan
+  - South Korea
+
+job_titles:
+  primary:
+    - Performance Engineer
+    - Performance Test Engineer
+    - Senior Performance Test Engineer
+    - Performance Engineering Lead
+    - Performance Engineering Manager
+    - Performance Architect
+    - Performance Automation Engineer
+    - Non-Functional Testing Engineer
+    - Application Performance Engineer
+    - Performance QA Engineer
+    - Performance Testing Consultant
+    - Performance Test Architect
+    - Performance and Reliability Engineer
+  adjacent:
+    - Reliability Engineer
+    - Observability Engineer
+    - Production Engineer
+    - Capacity Planning Engineer
+    - SRE
+    - Site Reliability Engineer
+    - Application Monitoring Engineer
+    - Test Automation Engineer
+
+# Stage A: If a job has ANY title above OR ANY single keyword below, it enters evaluation.
+discovery_keywords:
+  - performance testing
+  - load testing
+  - stress testing
+  - endurance testing
+  - soak testing
+  - scalability testing
+  - non-functional testing
+  - nfr
+  - jmeter
+  - k6
+  - gatling
+  - locust
+  - loadrunner
+  - neoload
+  - blazemeter
+  - dynatrace
+  - datadog
+  - appdynamics
+  - new relic
+  - prometheus
+  - grafana
+  - opentelemetry
+  - apm
+  - observability
+  - site reliability
+  - sre
+  - capacity planning
+  - latency
+  - throughput
+  - profiling
+  - jvm tuning
+  - garbage collection
+  - heap dump
+  - thread dump

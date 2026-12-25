@@ -1,0 +1,5 @@
+﻿Senior Performance Test Engineer with 7+ years of experience in load testing, stress testing, and scalability testing.
+Tools: JMeter, k6, LoadRunner, Dynatrace, Prometheus, Grafana, Jenkins, Docker, Kubernetes.
+Languages: Python, Java, Groovy, SQL.
+Skills: JVM tuning, garbage collection, heap dump analysis, REST API, capacity planning, NFR.
+Certifications: ISTQB Certified, AWS Certified Solutions Architect.
