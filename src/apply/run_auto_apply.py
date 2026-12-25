@@ -21,8 +21,8 @@ def main() -> None:
         # Fetch Stage A eligible jobs (highest match score first)
         jobs = (
             db.query(Job)
-            .filter(Job.stage_a_eligible == True)  # noqa: E712
-            .order_by(Job.match_score.desc())
+            .filter(Job.is_eligible == 1)
+            .order_by(Job.best_score.desc())
             .limit(max_jobs * 3)
             .all()
         )
