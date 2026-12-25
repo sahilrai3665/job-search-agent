@@ -36,6 +36,6 @@ jobs:
           EMAIL_PASS: ${{ secrets.EMAIL_PASS }}
           ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
           CANDIDATE_PROFILE_YAML: ${{ secrets.CANDIDATE_PROFILE_YAML }}
-          AUTO_APPLY_DRY_RUN: "true"
+          AUTO_APPLY_DRY_RUN: "false"
           AUTO_APPLY_LIMIT: "10"
         run: python -m src.apply.run_auto_apply
