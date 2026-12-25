@@ -30,19 +30,25 @@ jobs:
           RESUME_SRE_BASE64: ${{ secrets.RESUME_SRE_BASE64 }}
           RESUME_LOAD_BASE64: ${{ secrets.RESUME_LOAD_BASE64 }}
         run: |
-          mkdir -p data/resumes
-          if [ -n "$RESUME_BASE64" ]; then
-            printf '%s' "$RESUME_BASE64" | tr -d '\r\n ' | base64 -d -i > data/resumes/resume.pdf
-            ls -lh data/resumes/resume.pdf
-          fi
-          if [ -n "$RESUME_SRE_BASE64" ]; then
-            printf '%s' "$RESUME_SRE_BASE64" | tr -d '\r\n ' | base64 -d -i > data/resumes/sre_observability.pdf
-            ls -lh data/resumes/sre_observability.pdf
-          fi
-          if [ -n "$RESUME_LOAD_BASE64" ]; then
-            printf '%s' "$RESUME_LOAD_BASE64" | tr -d '\r\n ' | base64 -d -i > data/resumes/load_testing.pdf
-            ls -lh data/resumes/load_testing.pdf
-          fi
+          python - <<'EOF'
+          import base64, os, re
+          os.makedirs("data/resumes", exist_ok=True)
+          mapping = {
+              "RESUME_BASE64": "data/resumes/resume.pdf",
+              "RESUME_SRE_BASE64": "data/resumes/sre_observability.pdf",
+              "RESUME_LOAD_BASE64": "data/resumes/load_testing.pdf",
+          }
+          for env_name, out_path in mapping.items():
+              raw = os.getenv(env_name, "")
+              if not raw:
+                  continue
+              cleaned = re.sub(r"[^A-Za-z0-9+/=]", "", raw)
+              cleaned += "=" * (-len(cleaned) % 4)
+              data = base64.b64decode(cleaned)
+              with open(out_path, "wb") as f:
+                  f.write(data)
+              print(f"Restored {out_path} ({len(data):,} bytes)")
+          EOF
 
       - name: Run job discovery & matching pipeline
         env:
