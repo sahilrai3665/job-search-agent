@@ -185,7 +185,7 @@ def auto_apply_job(url: str, profile: Optional[Dict] = None, dry_run: bool = Tru
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         try:
-            page.goto(url, wait_for="domcontentloaded", timeout=30000)
+            page.goto(url, wait_until="domcontentloaded", timeout=30000)
             page.wait_for_timeout(1500)
 
             if ats == "greenhouse":
