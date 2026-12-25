@@ -31,9 +31,18 @@ jobs:
           RESUME_LOAD_BASE64: ${{ secrets.RESUME_LOAD_BASE64 }}
         run: |
           mkdir -p data/resumes
-          if [ -n "$RESUME_BASE64" ]; then echo "$RESUME_BASE64" | base64 -d > data/resumes/resume.pdf; fi
-          if [ -n "$RESUME_SRE_BASE64" ]; then echo "$RESUME_SRE_BASE64" | base64 -d > data/resumes/sre_observability.pdf; fi
-          if [ -n "$RESUME_LOAD_BASE64" ]; then echo "$RESUME_LOAD_BASE64" | base64 -d > data/resumes/load_testing.pdf; fi
+          if [ -n "$RESUME_BASE64" ]; then
+            printf '%s' "$RESUME_BASE64" | tr -d '\r\n ' | base64 -d -i > data/resumes/resume.pdf
+            ls -lh data/resumes/resume.pdf
+          fi
+          if [ -n "$RESUME_SRE_BASE64" ]; then
+            printf '%s' "$RESUME_SRE_BASE64" | tr -d '\r\n ' | base64 -d -i > data/resumes/sre_observability.pdf
+            ls -lh data/resumes/sre_observability.pdf
+          fi
+          if [ -n "$RESUME_LOAD_BASE64" ]; then
+            printf '%s' "$RESUME_LOAD_BASE64" | tr -d '\r\n ' | base64 -d -i > data/resumes/load_testing.pdf
+            ls -lh data/resumes/load_testing.pdf
+          fi
 
       - name: Run job discovery & matching pipeline
         env:
